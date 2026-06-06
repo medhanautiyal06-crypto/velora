@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        text-align: center;
+        padding: 6rem 2rem;
+        background: linear-gradient(135deg, rgba(30, 64, 175, 0.05) 0%, rgba(59, 130, 246, 0.1) 100%);
+        border-bottom: 1px solid var(--border-color);
+    }
+    .hero h1 {
+        font-size: 3.5rem;
+        color: var(--primary-dark);
+        margin-bottom: 1.5rem;
+    }
+    .hero p {
+        font-size: 1.25rem;
+        color: var(--text-muted);
+        max-width: 600px;
+        margin: 0 auto 2.5rem auto;
+    }
+    .features {
+        padding: 5rem 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .features-header {
+        text-align: center;
+        margin-bottom: 4rem;
+    }
+    .feature-card {
+        text-align: center;
+    }
+    .feature-icon {
+        font-size: 2.5rem;
+        color: var(--primary);
+        margin-bottom: 1.5rem;
+        background: rgba(59, 130, 246, 0.1);
+        width: 80px;
+        height: 80px;
+        line-height: 80px;
+        border-radius: 50%;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    footer {
+        background-color: var(--text-main);
+        color: white;
+        text-align: center;
+        padding: 2rem;
+        margin-top: 4rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Graphic Era Campus Resolution</h1>
+    <p>A centralized platform for Graphic Era Deemed to be University students to report infrastructure, IT, and hostel issues, ensuring a world-class campus experience.</p>
+    <div>
+        <a href="/login" class="btn btn-primary" style="font-size: 1.125rem; padding: 1rem 2.5rem;">Report an Issue</a>
+    </div>
+</section>
+
+<section class="features">
+    <div class="features-header">
+        <h2>Why Use Graphic Era CIRRS?</h2>
+        <p style="color: var(--text-muted);">Streamlining campus maintenance for the GEU community.</p>
+    </div>
+    
+    <div class="grid grid-cols-3 gap-4">
+        <div class="card feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
+            <h3>Quick Reporting</h3>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Submit issues in under a minute with photo uploads and precise locations.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-list-check"></i></div>
+            <h3>Live Tracking</h3>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Track the status of your reported issues from pending to resolved.</p>
+        </div>
+        <div class="card feature-card">
+            <div class="feature-icon"><i class="fa-solid fa-building-user"></i></div>
+            <h3>Better Campus</h3>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Help administration maintain a clean, safe, and fully functional environment.</p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>&copy; 2026 Campus Issue Reporting & Resolution System. All rights reserved.</p>
+</footer>
+{% endblock %}

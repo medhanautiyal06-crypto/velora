@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="mb-4 text-center">
+            <div style="width: 80px; height: 80px; background: var(--danger); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1rem auto; font-weight: bold;" id="admin-avatar">
+                A
+            </div>
+            <h3 id="admin-name-display">Administrator</h3>
+            <span class="badge badge-high">Admin</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#" class="sidebar-link active"><i class="fa-solid fa-list-check"></i> Manage Issues</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="dashboard-content">
+        <div id="alert-message" class="alert"></div>
+
+        <div class="dashboard-header">
+            <h2>Campus Issues Overview</h2>
+        </div>
+        
+        <div class="grid grid-cols-4 gap-4 mb-4">
+            <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                <div class="dashboard-stat-icon icon-blue"><i class="fa-solid fa-layer-group"></i></div>
+                <div>
+                    <div class="stat-value" id="admin-total">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+            </div>
+            <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                <div class="dashboard-stat-icon icon-yellow"><i class="fa-solid fa-clock"></i></div>
+                <div>
+                    <div class="stat-value" id="admin-pending">0</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+            </div>
+            <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                <div class="dashboard-stat-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div>
+                    <div class="stat-value" id="admin-high">0</div>
+                    <div class="stat-label">High Priority</div>
+                </div>
+            </div>
+            <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                <div class="dashboard-stat-icon icon-green"><i class="fa-solid fa-check-circle"></i></div>
+                <div>
+                    <div class="stat-value" id="admin-resolved">0</div>
+                    <div class="stat-label">Resolved</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Student</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-issues-table">
+                    <tr><td colspan="7" class="text-center">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Issue Detail Modal -->
+<div class="modal" id="issue-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Issue Details</h3>
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+        </div>
+        <div id="modal-body">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!ApiService.isAuthenticated() || ApiService.getUser().role !== 'admin') {
+        window.location.href = '/login';
+    }
+
+    const user = ApiService.getUser();
+    document.getElementById('admin-name-display').textContent = user.name;
+    document.getElementById('admin-avatar').textContent = user.name.charAt(0).toUpperCase();
+
+    let allIssues = [];
+
+    async function loadAdminIssues() {
+        try {
+            allIssues = await ApiService.getIssues();
+            const tbody = document.getElementById('admin-issues-table');
+            
+            // Update stats
+            document.getElementById('admin-total').textContent = allIssues.length;
+            document.getElementById('admin-pending').textContent = allIssues.filter(i => i.status === 'Pending').length;
+            document.getElementById('admin-high').textContent = allIssues.filter(i => i.priority === 'High' && i.status !== 'Resolved').length;
+            document.getElementById('admin-resolved').textContent = allIssues.filter(i => i.status === 'Resolved').length;
+
+            if (allIssues.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No issues reported.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allIssues.map(issue => `
+                <tr>
+                    <td>#${issue.id}</td>
+                    <td>${issue.user_name}</td>
+                    <td style="font-weight: 500;">${issue.title}</td>
+                    <td>${issue.category}</td>
+                    <td><span class="badge badge-${issue.priority.toLowerCase()}">${issue.priority}</span></td>
+                    <td>
+                        <select class="status-select" onchange="updateStatus(${issue.id}, this.value)">
+                            <option value="Pending" ${issue.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Assigned" ${issue.status === 'Assigned' ? 'selected' : ''}>Assigned</option>
+                            <option value="In Progress" ${issue.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="Resolved" ${issue.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-icon" onclick="viewIssue(${issue.id})" title="View Details">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            showAlert('Failed to load issues');
+        }
+    }
+
+    async function updateStatus(issueId, newStatus) {
+        try {
+            await ApiService.updateIssueStatus(issueId, newStatus);
+            showAlert('Status updated successfully', 'success');
+            loadAdminIssues(); // Refresh stats
+        } catch (error) {
+            showAlert(error.message);
+            loadAdminIssues(); // Reset to previous state
+        }
+    }
+
+    function viewIssue(id) {
+        const issue = allIssues.find(i => i.id === id);
+        if(!issue) return;
+        
+        let imageHtml = '';
+        if (issue.image) {
+            imageHtml = `<div style="margin-top: 1rem;"><img src="/uploads/${issue.image}" style="max-width: 100%; border-radius: var(--radius-md);" alt="Issue Evidence"></div>`;
+        }
+
+        const modalBody = document.getElementById('modal-body');
+        modalBody.innerHTML = `
+            <div style="margin-bottom: 1rem;">
+                <strong>Reported By:</strong> ${issue.user_name}<br>
+                <strong>Date:</strong> ${new Date(issue.created_at).toLocaleString()}<br>
+                <strong>Location:</strong> ${issue.location}<br>
+            </div>
+            <h4>Description</h4>
+            <p style="color: var(--text-muted); background: var(--bg-color); padding: 1rem; border-radius: var(--radius-md);">${issue.description}</p>
+            ${imageHtml}
+        `;
+        
+        document.getElementById('issue-modal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('issue-modal').classList.remove('active');
+    }
+
+    // Initial load
+    loadAdminIssues();
+</script>
+{% endblock %}

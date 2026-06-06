@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="mb-4 text-center">
+            <div style="width: 80px; height: 80px; background: var(--primary-light); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1rem auto; font-weight: bold;" id="user-avatar">
+                S
+            </div>
+            <h3 id="user-name-display">Student</h3>
+            <span class="badge badge-assigned">Student</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="#" class="sidebar-link active" onclick="showTab('issues-tab')"><i class="fa-solid fa-list"></i> My Issues</a></li>
+            <li><a href="#" class="sidebar-link" onclick="showTab('report-tab')"><i class="fa-solid fa-plus-circle"></i> Report Issue</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="dashboard-content">
+        <div id="alert-message" class="alert"></div>
+
+        <!-- My Issues Tab -->
+        <div id="issues-tab">
+            <div class="dashboard-header">
+                <h2>My Reported Issues</h2>
+                <button class="btn btn-primary" onclick="showTab('report-tab')"><i class="fa-solid fa-plus"></i> New Report</button>
+            </div>
+            
+            <div class="grid grid-cols-4 gap-4 mb-4">
+                <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                    <div class="dashboard-stat-icon icon-blue"><i class="fa-solid fa-layer-group"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-total">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                </div>
+                <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                    <div class="dashboard-stat-icon icon-yellow"><i class="fa-solid fa-clock"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-pending">0</div>
+                        <div class="stat-label">Pending</div>
+                    </div>
+                </div>
+                <div class="card dashboard-stat-card" style="padding: 1.5rem;">
+                    <div class="dashboard-stat-icon icon-green"><i class="fa-solid fa-check-circle"></i></div>
+                    <div>
+                        <div class="stat-value" id="stat-resolved">0</div>
+                        <div class="stat-label">Resolved</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="issues-table-body">
+                        <tr><td colspan="6" class="text-center">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Report Issue Tab -->
+        <div id="report-tab" style="display: none;">
+            <div class="dashboard-header">
+                <h2>Report New Issue</h2>
+            </div>
+            <div class="card" style="max-width: 800px;">
+                <form id="report-form">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label class="form-label" for="title">Issue Title</label>
+                            <input type="text" id="title" name="title" class="form-control" required placeholder="E.g., Broken projector in Room 302">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="category">Category</label>
+                            <select id="category" name="category" class="form-control" required>
+                                <option value="">Select Category</option>
+                                <option value="Infrastructure">Infrastructure</option>
+                                <option value="Hostel">Hostel</option>
+                                <option value="IT Services">IT Services</option>
+                                <option value="Electricity">Electricity</option>
+                                <option value="Cleanliness">Cleanliness</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="priority">Priority</label>
+                            <select id="priority" name="priority" class="form-control" required>
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="location">Location</label>
+                            <input type="text" id="location" name="location" class="form-control" required placeholder="E.g., Library 2nd Floor">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="image">Photo Evidence (Optional)</label>
+                            <input type="file" id="image" name="image" class="form-control" accept="image/*">
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label class="form-label" for="description">Description</label>
+                            <textarea id="description" name="description" class="form-control" rows="4" required placeholder="Detailed description of the issue..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="submit-btn">Submit Report</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    if (!ApiService.isAuthenticated()) {
+        window.location.href = '/login';
+    }
+
+    const user = ApiService.getUser();
+    document.getElementById('user-name-display').textContent = user.name;
+    document.getElementById('user-avatar').textContent = user.name.charAt(0).toUpperCase();
+
+    function showTab(tabId) {
+        document.getElementById('issues-tab').style.display = 'none';
+        document.getElementById('report-tab').style.display = 'none';
+        document.getElementById(tabId).style.display = 'block';
+        
+        document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        
+        if(tabId === 'issues-tab') loadIssues();
+    }
+
+    async function loadIssues() {
+        try {
+            const issues = await ApiService.getIssues();
+            const tbody = document.getElementById('issues-table-body');
+            
+            // Update stats
+            document.getElementById('stat-total').textContent = issues.length;
+            document.getElementById('stat-pending').textContent = issues.filter(i => i.status === 'Pending').length;
+            document.getElementById('stat-resolved').textContent = issues.filter(i => i.status === 'Resolved').length;
+
+            if (issues.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No issues reported yet.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = issues.map(issue => `
+                <tr>
+                    <td>#${issue.id}</td>
+                    <td style="font-weight: 500;">${issue.title}</td>
+                    <td>${issue.category}</td>
+                    <td><span class="badge badge-${issue.priority.toLowerCase()}">${issue.priority}</span></td>
+                    <td>${new Date(issue.created_at).toLocaleDateString()}</td>
+                    <td><span class="badge badge-${issue.status.toLowerCase().replace(' ', '-')}">${issue.status}</span></td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            showAlert('Failed to load issues');
+        }
+    }
+
+    document.getElementById('report-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+
+        const formData = new FormData();
+        formData.append('title', document.getElementById('title').value);
+        formData.append('category', document.getElementById('category').value);
+        formData.append('priority', document.getElementById('priority').value);
+        formData.append('location', document.getElementById('location').value);
+        formData.append('description', document.getElementById('description').value);
+        
+        const imageFile = document.getElementById('image').files[0];
+        if (imageFile) {
+            formData.append('image', imageFile);
+        }
+
+        try {
+            await ApiService.addIssue(formData);
+            showAlert('Issue reported successfully!', 'success');
+            document.getElementById('report-form').reset();
+            setTimeout(() => {
+                showTab('issues-tab');
+                // Select the first link to make it active visually
+                document.querySelector('.sidebar-link').click();
+            }, 1500);
+        } catch (error) {
+            showAlert(error.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Submit Report';
+        }
+    });
+
+    // Initial load
+    loadIssues();
+</script>
+{% endblock %}
